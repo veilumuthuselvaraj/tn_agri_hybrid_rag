@@ -1,0 +1,219 @@
+{
+  "name": "AI Agent for Gmail",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "233387b2-d2b0-42f8-8239-b2b9bc548d2a",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 5,
+        "filters": {
+          "q": "in:inbox is:unread category:primary"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "c3c17e7f-c08f-4d17-9522-16bcfc054035",
+      "name": "Get many messages",
+      "webhookId": "0843b3cd-636f-4d8c-b0a9-efb0bbb78d14",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "88M2mWQTECp1Tj5c",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "3bcb0b0f-a0e4-4c3d-9595-f79cad23fee8",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Here are my latest 5 unread emails in JSON format:\n{{ JSON.stringify($json.data) }}\n\nPlease summarize each email in exactly one concise line including the sender's name and the main point. Number them 1 to 5. Return exactly one line per email, 20 words maximum, with no greeting or heading. Do not add any extra intro or outro text. Put it in bullet points.",
+        "options": {
+          "systemMessage": "You are a helpful executive inbox assistant. Keep summaries crisp, accurate, and formatted cleanly as a numbered list of single lines."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "af57e613-cf9f-4739-a80e-b1ca0a8d63d1",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        544,
+        208
+      ],
+      "id": "8dacb2f1-c6cb-43aa-acf4-d535c61d9254",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "XDFu71cT1bgHRorS",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "veilumuthu.selvaraj@gmail.com ",
+        "subject": "Your Latest 5 Unread Email Summaries",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "27489169-ad24-4940-b537-be95f2edae8a",
+      "name": "Send a message",
+      "webhookId": "2739f941-8c1d-416d-b262-39d8ae3f627d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "88M2mWQTECp1Tj5c",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "gmail-summary-session"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        688,
+        208
+      ],
+      "id": "9c90d3bf-aba3-45f4-b458-8b5f13e67488",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get many messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "329f0cd1-7c73-48ed-a215-7a93ac091eae",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1b1d8c71b71ba5fb5cee73d7ca054105ab6a5f170fe524010b75ceb7ebc3ba12"
+  },
+  "nodeGroups": [],
+  "id": "4lmR1Ogt07273Y0Y",
+  "tags": []
+}
